@@ -347,9 +347,46 @@ function Smoke.init(game, args)
             local launched = c ~= nil and p.holding == nil and ((c.thrown == true) or (c.vx or 0) > 4 or (c.vy or 0) > 4) and dx > 0.2
             check("input: releasing RMB launches the held crate", launched == true,
                 c and string.format("dx=%.2f vx=%.1f thrown=%s", dx, c.vx or 0, tostring(c.thrown)) or "no crate")
+        end)
+        add(8.32, function(g)
+            -- crouch is polled from Ctrl while Player.update runs
+            tp(g, 2, 0, 0, 0)
+            fake.keys.lctrl = true
+        end)
+        add(8.78, function(g)
+            local p = g.player
+            check("input: holding Ctrl crouches the player", p.crouch == true and (p.h or 1.75) < 1.3,
+                string.format("crouch=%s h=%.2f eye=%.2f", tostring(p.crouch), p.h or 0, p.eyeHeightCur or 0))
+            fake.keys.lctrl = false
+            -- F goes through love.keypressed -> Game:keypressed -> Player.keypressed
+            st.flash0 = g.flashlightOn and true or false
+            love.keypressed("f")
+            st.flashOn = g.flashlightOn and true or false
+            love.keypressed("f")
+            check("input: F toggles the flashlight on and off", st.flashOn ~= st.flash0 and (g.flashlightOn and true or false) == st.flash0,
+                string.format("%s->%s->%s", tostring(st.flash0), tostring(st.flashOn), tostring(g.flashlightOn)))
+            -- mouse look: love.mousemoved -> Game:mousemoved -> Player.mousemoved
+            st.yaw0, st.pitch0 = g.player.yaw or 0, g.player.pitch or 0
+            love.mousemoved(640, 360, 100, -30)
+        end)
+        add(9.12, function(g)
+            local p = g.player
+            local dyaw = math.abs((p.yaw or 0) - st.yaw0)
+            local dpitch = math.abs((p.pitch or 0) - st.pitch0)
+            check("input: moving the mouse turns the camera", dyaw > 0.05 and dpitch > 0.02,
+                string.format("dyaw=%.3f dpitch=%.3f", dyaw, dpitch))
+            p.yaw, p.pitch = st.yaw0, st.pitch0
+            love.keypressed("escape")
+        end)
+        add(9.42, function(g)
+            check("input: Esc pauses the game", g.state == "paused", tostring(g.state))
+            love.keypressed("escape")
+        end)
+        add(9.72, function(g)
+            check("input: Esc resumes from the pause menu", g.state == "playing", tostring(g.state))
             love.keyboard.isDown, love.mouse.isDown = origKD, origMD
         end)
-        add(8.6, function(g)
+        add(10.0, function(g)
             local total = passed + failed
             print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
             print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")
