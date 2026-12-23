@@ -1,5 +1,5 @@
 -- Automated smoke + acceptance driver for CINDERLINE 17.
--- Usage: lovec . --smoke=<title|new|zones|flow|ending|test|campaign>
+-- Usage: lovec . --smoke=<title|new|zones|flow|ending|test|campaign|input>
 --   title/new/zones/flow/ending : capture screenshots + logs (visual smoke)
 --   test                        : scripted acceptance checks, exits 0 on pass / 1 on fail
 --   campaign                    : end-to-end run driven only by real in-game triggers, exits 0 on pass
@@ -226,6 +226,110 @@ function Smoke.init(game, args)
             check("title: returns to title after ending", g.state == "title")
         end)
         add(4.8, function(g)
+            local total = passed + failed
+            print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
+            print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")
+            os.exit(failed == 0 and 0 or 1)
+        end)
+    elseif mode == "input" then
+        -- Real input path: fake OS-level keys/mouse buttons and let Player/Weapons/Tether poll them.
+        local fake = { keys = {}, buttons = {} }
+        local origKD, origMD = love.keyboard.isDown, love.mouse.isDown
+        local st = {}
+        local function tp(g, x, y, yaw, pitch)
+            local p = g.player
+            p.x, p.y, p.z = x, y, 0.2
+            p.vx, p.vy, p.vz = 0, 0, 0
+            p.yaw, p.pitch = yaw or 0, pitch or 0
+            p.health = 100; p.alive = true
+        end
+        add(0.4, function(g)
+            g:loadZone(1, { noSave = true, playerState = { health = 100, ammo = 100, clampUnlocked = true } })
+            g:setPlaying(); g:beginZone()
+            g.cardTimer = 0; g.subtitle = nil; g.toasts = {}; g.radioQueue = {}; g.radioActive = false
+            local Enemies = require("src.enemies"); Enemies.update = function() end
+            love.keyboard.isDown = function(k) return fake.keys[k] == true end
+            love.mouse.isDown = function(b) return fake.buttons[b] == true end
+            tp(g, 2, 0, 0, 0)
+            st.ready = true
+        end)
+        add(0.8, function(g)
+            st.x0 = g.player.x
+            fake.keys.w = true
+        end)
+        add(1.5, function(g)
+            local p = g.player
+            check("input: holding W walks forward", p.x > st.x0 + 0.8, string.format("%.2f->%.2f", st.x0, p.x))
+            check("input: stays grounded while walking", p.onGround == true and math.abs(p.z - 0.2) < 0.08, string.format("z=%.2f", p.z))
+            fake.keys.lshift = true
+        end)
+        add(2.1, function(g)
+            local p = g.player
+            check("input: holding Shift + W sprints", p.sprinting == true and (p.speed or 0) > 5.2, string.format("speed=%.2f", p.speed or 0))
+            fake.keys.w = false; fake.keys.lshift = false
+        end)
+        add(2.4, function(g)
+            fake.keys.space = true
+        end)
+        add(2.56, function(g)
+            local p = g.player
+            check("input: Space jumps off the floor", (p.z or 0) > 0.35 and p.onGround == false, string.format("z=%.2f", p.z or 0))
+            fake.keys.space = false
+        end)
+        add(3.3, function(g)
+            local p = g.player
+            check("input: lands back on the street", p.onGround == true and math.abs(p.z - 0.2) < 0.06, string.format("z=%.2f", p.z or 0))
+            tp(g, 2, 0, math.pi / 2, 0)
+            fake.keys.w = true
+        end)
+        add(5.3, function(g)
+            local p = g.player
+            check("input: solid building wall blocks the player", (p.y or 0) > 3.0 and (p.y or 0) < 8.0, string.format("y=%.2f", p.y or 0))
+            fake.keys.w = false
+            -- stand in the open street and fire at the (empty) street ahead
+            tp(g, 2, -1.5, 0, -0.47)
+        end)
+        add(5.6, function(g)
+            st.ammo0 = g.player.ammo or 0
+            st.shots0 = (g.stats and g.stats.shots) or 0
+            fake.buttons[1] = true
+        end)
+        add(6.0, function(g)
+            fake.buttons[1] = false
+            local p = g.player
+            check("input: holding LMB fires the Pulse Repeater", (p.ammo or 0) < st.ammo0 and ((g.stats and g.stats.shots) or 0) > st.shots0,
+                string.format("ammo %d->%d shots %d->%d", st.ammo0, p.ammo or 0, st.shots0, (g.stats and g.stats.shots) or 0))
+            -- pick a fresh crate (shots may have destroyed the nearest one) and park it in front of the player
+            local crate
+            for _, pr in ipairs(g.world.props or {}) do
+                if pr.alive and pr.kind == "crate" and pr ~= p.holding then crate = pr; break end
+            end
+            st.crate = crate
+            if crate then
+                crate.x, crate.y, crate.z = 4.6, -1.5, 0.2
+                crate.vx, crate.vy, crate.vz = 0, 0, 0
+                crate.sleeping = false
+            end
+            p.yaw, p.pitch, p.vx, p.vy, p.vz = 0, -0.47, 0, 0, 0
+            fake.buttons[2] = true
+        end)
+        add(6.55, function(g)
+            local p, c = g.player, st.crate
+            check("input: holding RMB latches the aimed crate with Vector Clamp", c ~= nil and p.holding == c and c.held == true,
+                string.format("crate=%s holding=%s", tostring(c ~= nil), tostring(p.holding and p.holding.kind)))
+            st.heldPos = c and { x = c.x, y = c.y, z = c.z } or nil
+            fake.buttons[2] = false
+        end)
+        add(6.78, function(g)
+            local p, c = g.player, st.crate
+            local dx = c and st.heldPos and (c.x - st.heldPos.x) or 0
+            -- a hard downward throw may shatter the crate on the street a moment later; either way it was released flying
+            local launched = c ~= nil and p.holding == nil and (c.thrown == true or (c.vx or 0) > 4 or (c.vy or 0) > 4) and dx > 0.3
+            check("input: releasing RMB launches the held crate", launched == true,
+                c and string.format("dx=%.2f vx=%.1f thrown=%s", dx, c.vx or 0, tostring(c.thrown)) or "no crate")
+            love.keyboard.isDown, love.mouse.isDown = origKD, origMD
+        end)
+        add(7.15, function(g)
             local total = passed + failed
             print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
             print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")

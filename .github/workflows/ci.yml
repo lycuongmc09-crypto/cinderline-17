@@ -57,12 +57,19 @@ jobs:
             env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 \
             love . --smoke=campaign 2>&1 | tee -a console.log
           cp cl17_smoke.log acceptance-campaign.log
+      - name: Run real-input mechanics checks (--smoke=input)
+        run: |
+          set -o pipefail
+          timeout 150 xvfb-run -a -s "-screen 0 1280x720x24" \
+            env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 \
+            love . --smoke=input 2>&1 | tee -a console.log
+          cp cl17_smoke.log acceptance-input.log
       - name: Collect diagnostics
         if: always()
         run: |
-          touch cl17_smoke.log cl17_debug.log acceptance-test.log acceptance-campaign.log
+          touch cl17_smoke.log cl17_debug.log acceptance-test.log acceptance-campaign.log acceptance-input.log
           echo '--- cl17_debug.log ---'; tail -n 40 cl17_debug.log || true
-          echo '--- acceptance-campaign.log ---'; tail -n 40 acceptance-campaign.log || true
+          echo '--- acceptance-input.log ---'; tail -n 40 acceptance-input.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,6 +80,7 @@ jobs:
             console.log
             acceptance-test.log
             acceptance-campaign.log
+            acceptance-input.log
           if-no-files-found: error
           retention-days: 14
 
