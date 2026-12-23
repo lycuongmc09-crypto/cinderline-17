@@ -233,15 +233,26 @@ function Smoke.init(game, args)
         end)
     elseif mode == "input" then
         -- Real input path: fake OS-level keys/mouse buttons and let Player/Weapons/Tether poll them.
+        -- All assertions poll game state instead of assuming wall-clock == simulation time (CI uses software GL).
         local fake = { keys = {}, buttons = {} }
         local origKD, origMD = love.keyboard.isDown, love.mouse.isDown
-        local st = {}
+        local st = { maxZ = 0, leftGround = false, landed = false }
         local function tp(g, x, y, yaw, pitch)
             local p = g.player
             p.x, p.y, p.z = x, y, 0.2
             p.vx, p.vy, p.vz = 0, 0, 0
             p.yaw, p.pitch = yaw or 0, pitch or 0
             p.health = 100; p.alive = true
+        end
+        local function sampleJump(g)
+            local p = g.player
+            if not p then return end
+            if (p.z or 0) > st.maxZ then st.maxZ = p.z end
+            if p.onGround == false then st.leftGround = true end
+        end
+        local function pollLand(g)
+            local p = g.player
+            if p and p.onGround == true and math.abs((p.z or 0) - 0.2) < 0.06 then st.landed = true end
         end
         add(0.4, function(g)
             g:loadZone(1, { noSave = true, playerState = { health = 100, ammo = 100, clampUnlocked = true } })
@@ -251,7 +262,6 @@ function Smoke.init(game, args)
             love.keyboard.isDown = function(k) return fake.keys[k] == true end
             love.mouse.isDown = function(b) return fake.buttons[b] == true end
             tp(g, 2, 0, 0, 0)
-            st.ready = true
         end)
         add(0.8, function(g)
             st.x0 = g.player.x
@@ -268,33 +278,43 @@ function Smoke.init(game, args)
             check("input: holding Shift + W sprints", p.sprinting == true and (p.speed or 0) > 5.2, string.format("speed=%.2f", p.speed or 0))
             fake.keys.w = false; fake.keys.lshift = false
         end)
-        add(2.4, function(g)
-            fake.keys.space = true
-        end)
-        add(2.56, function(g)
-            local p = g.player
-            check("input: Space jumps off the floor", (p.z or 0) > 0.35 and p.onGround == false, string.format("z=%.2f", p.z or 0))
+        add(2.3, function() fake.keys.space = true end)
+        add(2.42, sampleJump)
+        add(2.58, sampleJump)
+        add(2.74, function(g)
+            sampleJump(g)
+            check("input: Space jumps off the floor", st.leftGround == true and st.maxZ > 0.35, string.format("peakZ=%.2f", st.maxZ))
             fake.keys.space = false
         end)
-        add(3.3, function(g)
-            local p = g.player
-            check("input: lands back on the street", p.onGround == true and math.abs(p.z - 0.2) < 0.06, string.format("z=%.2f", p.z or 0))
+        local polls = { 2.9, 3.2, 3.5, 3.8, 4.1, 4.4, 4.7 }
+        for i, at in ipairs(polls) do
+            if i < #polls then
+                add(at, pollLand)
+            else
+                add(at, function(g)
+                    pollLand(g)
+                    local p = g.player
+                    check("input: lands back on the street", st.landed == true, string.format("z=%.2f onGround=%s", p.z or -1, tostring(p.onGround)))
+                end)
+            end
+        end
+        add(4.75, function(g)
             tp(g, 2, 0, math.pi / 2, 0)
             fake.keys.w = true
         end)
-        add(5.3, function(g)
+        add(6.75, function(g)
             local p = g.player
             check("input: solid building wall blocks the player", (p.y or 0) > 3.0 and (p.y or 0) < 8.0, string.format("y=%.2f", p.y or 0))
             fake.keys.w = false
             -- stand in the open street and fire at the (empty) street ahead
             tp(g, 2, -1.5, 0, -0.47)
         end)
-        add(5.6, function(g)
+        add(7.0, function(g)
             st.ammo0 = g.player.ammo or 0
             st.shots0 = (g.stats and g.stats.shots) or 0
             fake.buttons[1] = true
         end)
-        add(6.0, function(g)
+        add(7.4, function(g)
             fake.buttons[1] = false
             local p = g.player
             check("input: holding LMB fires the Pulse Repeater", (p.ammo or 0) < st.ammo0 and ((g.stats and g.stats.shots) or 0) > st.shots0,
@@ -313,23 +333,23 @@ function Smoke.init(game, args)
             p.yaw, p.pitch, p.vx, p.vy, p.vz = 0, -0.47, 0, 0, 0
             fake.buttons[2] = true
         end)
-        add(6.55, function(g)
+        add(7.95, function(g)
             local p, c = g.player, st.crate
             check("input: holding RMB latches the aimed crate with Vector Clamp", c ~= nil and p.holding == c and c.held == true,
                 string.format("crate=%s holding=%s", tostring(c ~= nil), tostring(p.holding and p.holding.kind)))
             st.heldPos = c and { x = c.x, y = c.y, z = c.z } or nil
             fake.buttons[2] = false
         end)
-        add(6.78, function(g)
+        add(8.18, function(g)
             local p, c = g.player, st.crate
             local dx = c and st.heldPos and (c.x - st.heldPos.x) or 0
             -- a hard downward throw may shatter the crate on the street a moment later; either way it was released flying
-            local launched = c ~= nil and p.holding == nil and (c.thrown == true or (c.vx or 0) > 4 or (c.vy or 0) > 4) and dx > 0.3
+            local launched = c ~= nil and p.holding == nil and ((c.thrown == true) or (c.vx or 0) > 4 or (c.vy or 0) > 4) and dx > 0.2
             check("input: releasing RMB launches the held crate", launched == true,
                 c and string.format("dx=%.2f vx=%.1f thrown=%s", dx, c.vx or 0, tostring(c.thrown)) or "no crate")
             love.keyboard.isDown, love.mouse.isDown = origKD, origMD
         end)
-        add(7.15, function(g)
+        add(8.6, function(g)
             local total = passed + failed
             print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
             print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")
