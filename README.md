@@ -93,6 +93,8 @@ Các chế độ chụp ảnh khác (lưu PNG vào thư mục save của LÖVE):
 2. **test** — cài LÖVE 11.5 + Xvfb + OpenGL phần mềm trên Ubuntu, chạy **--smoke=test** (52 kiểm tra), **--smoke=campaign** (29 kiểm tra chơi xuyên chiến dịch) và **--smoke=input** (9 kiểm tra nhập liệu thật), lưu log chẩn đoán làm artifact.
 3. **package** — đóng gói **cinderline-17.love** (chỉ chạy khi lint và test đều đạt).
 
+Hồ sơ kiểm chứng đầy đủ (commit, mã run CI, log artifact, SHA-256 gói phát hành, danh sách lỗi do kiểm thử bắt được): [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
 ## Cấu trúc thư mục
 
 ~~~
@@ -148,6 +150,5 @@ Dự án được xây dựng trong một phiên làm việc có giới hạn th
 - Đồ họa low-poly theo phong cách Kenney; không có nhân vật có xương sống hay animation mo-cap.
 - Chuyển động nhân vật và kẻ địch là thủ tục (thân, chân, tay xoay theo trạng thái), không có animation gắn xương.
 - Giọng radio là giọng tổng hợp; câu thoại nhặt Clamp trong bản audio tiếng Anh nói nhầm nút trái, phụ đề tiếng Việt trong game đã ghi đúng thao tác (giữ Chuột phải để kéo, thả để phóng).
-- Một số dòng phụ đề tiếng Anh dài có thể bị cắt nhẹ ở cạnh dưới khung radio.
 - Vật lý dùng AABB tự viết (không dùng love.physics); chưa hỗ trợ tay cầm, chưa có nhiều ô lưu thủ công (chỉ checkpoint tự động).
 - Các kiểm thử tự động chạy render phần mềm qua Xvfb trong CI; trải nghiệm âm thanh và cảm giác chơi thực tế nên được kiểm tra thêm trên máy có card đồ họa.

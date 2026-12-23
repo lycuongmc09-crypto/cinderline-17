@@ -1,0 +1,85 @@
+# VERIFICATION — CINDERLINE 17
+
+Hồ sơ kiểm chứng của bản phát hành ngày 2026-12-23. Mọi số liệu dưới đây lấy từ log CI thật trên GitHub Actions (Ubuntu, LÖVE 11.5, Xvfb + OpenGL phần mềm) và các lần chạy smoke trên Windows.
+
+## 1. Kho mã và commit
+
+- Kho công khai: <https://github.com/lycuongmc09-crypto/cinderline-17> (nhánh `master`).
+- Lịch sử commit:
+
+| Commit | Nội dung | CI run | Kết quả |
+|--------|----------|--------|---------|
+| `60ddbfa` | Bản đầu tiên: engine, 4 chương, giao diện, tài liệu, workflow CI, bộ kiểm thử `--smoke=test` (52 kiểm tra) | [51270633369](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51270633369) | thành công |
+| `79414ae` | Sửa lỗi chương 4 (chốt `wardenHandled`), thêm `--smoke=campaign` (29 kiểm tra trigger thật), CI chạy campaign + upload log | [51271844722](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51271844722) | thành công |
+| `b4c081c` | Thêm `--smoke=input` (giả lập phím/chuột thật), thêm bước CI | [51272855144](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51272855144) | `test` thất bại — xem mục 5 |
+| `81d0e31` | `--smoke=input` chuyển sang thăm dò trạng thái mô phỏng thay vì đồng hồ thực | [51273204717](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51273204717) | thành công |
+| `045dfea` | Khung phụ đề tự co giãn theo số dòng xuống dòng, không đè chip Vector Clamp; chụp lại 10 ảnh | [51274647804](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51274647804) | thành công |
+
+## 2. Kết quả CI mới nhất (run `51274647804`, commit `045dfea`)
+
+| Job | Kết quả | Thời gian |
+|-----|---------|-----------|
+| `lint` (LuaJIT `luajit -bl` toàn bộ `main.lua`, `conf.lua`, `src/`, `tools/`) | success | 12 s |
+| `test` | success | 43 s |
+| `package` (đóng gói `cinderline-17.love`) | success | 10 s |
+
+Log kiểm thử tải từ artifact `acceptance-logs` của run này:
+
+| Bộ kiểm thử | Lệnh | Kết quả |
+|-------------|------|---------|
+| Chấp nhận tổng hợp | `love . --smoke=test` | **52/52 PASS** (`acceptance-test.log`) |
+| Chơi xuyên chiến dịch bằng trigger thật | `love . --smoke=campaign` | **29/29 PASS** (`acceptance-campaign.log`) |
+| Đường nhập liệu thật | `love . --smoke=input` | **9/9 PASS** (`acceptance-input.log`) |
+
+- Gói phát hành: `cinderline-17.love` (39.171.612 bytes, SHA-256 `71932704F1A838CEE18989E6E7C8C4E277EC7BAE9E65DC802A6EE64CDE8F3279`), dựng bởi job `package` và được sao chép vào `dist/cinderline-17.love`.
+- Bản sao artifact phục vụ đối chiếu nằm ở `artifacts/` (không đưa vào git): `acceptance-logs/{acceptance-test,acceptance-campaign,acceptance-input,console,cl17_debug,cl17_smoke}.log` và `cinderline-17-love/cinderline-17.love`.
+
+### Nội dung từng bộ kiểm thử
+
+- **`--smoke=test` (52 kiểm tra):** màn hình tiêu đề dựng cảnh 3D; bắt đầu chiến dịch; bỏ qua intro; nhặt Vector Clamp; cập nhật mục tiêu; bắn Pulse Repeater (trừ đạn, ghi `shots`); gây sát thương kẻ địch; kích nổ bình nhiên liệu cạnh rào chắn mở cổng; tải lần lượt chương 2, 3, 4 (mô hình, đèn, kẻ địch, vật thể, trigger, mục tiêu); kích hoạt đoạn kết; chạy cinematic kết; credits; quay về màn hình chính.
+- **`--smoke=campaign` (29 kiểm tra):** chỉ dùng trigger thật trong game, không gọi tắt hàm kết thúc chương — nhặt Clamp → kéo bình nhiên liệu tới rào chắn → nổ → cổng chương 1 → van A/B chương 2 → cửa xả → 3 cầu dao chương 3 → thang máy → đấu trường Warden → hạ Warden → `ch4_broadcast` → bảng phát sóng → `ending` → credits → tiêu đề.
+- **`--smoke=input` (9 kiểm tra):** thay `love.keyboard.isDown`/`love.mouse.isDown` bằng trạng thái giả lập để `Player`, `Weapons`, `Tether` tự thăm dò như người chơi thật: giữ W đi tới, giữ mặt đất, Shift + W chạy nước rút, Space nhảy khỏi mặt đất, tiếp đất, tường nhà chặn không xuyên qua, giữ chuột trái bắn Pulse Repeater, giữ chuột phải khóa thùng hàng bằng Vector Clamp, thả chuột phải phóng thùng đi.
+
+## 3. Kiểm tra cục bộ trên Windows (LÖVE 11.5)
+
+- `lovec.exe . --smoke=title` → EXITED_0 (ảnh `smoke_title.png`).
+- `lovec.exe . --smoke=new` → EXITED_0 (`smoke_intro.png`, `smoke_zone1_start.png`).
+- `lovec.exe . --smoke=zones` → EXITED_0 (`smoke_zone1.png` … `smoke_zone4.png`).
+- `lovec.exe . --smoke=flow` → EXITED_0 (`smoke_flow_start.png`, `smoke_flow_after_explosion.png`; log: `clamp=true objective=ch1_clamp`, `after canister explosion objective=ch1_gate flag_down=true`).
+- `lovec.exe . --smoke=ending` → EXITED_0 (`smoke_zone4_ending_start.png`, `smoke_ending_cine.png`, `smoke_ending_credits.png`).
+- `lovec.exe . --smoke=input` → EXITED_0, 9/9 PASS (trước khi đẩy lên CI).
+- Ảnh chụp trong `docs/screenshots/` (10 ảnh) được tạo lại từ các lần chạy trên lúc 14:16–14:18 ICT ngày 2026-12-23.
+
+## 4. Kiểm chứng giao diện sau thay đổi `045dfea`
+
+- Khung phụ đề radio đo số dòng xuống dòng thực tế của font (`Font:getWrap`) cho cả câu tiếng Việt và tiếng Anh, chiều cao khung cố định trong lúc chạy hiệu ứng máy đánh chữ, mở rộng lên trên từ mép dưới cố định.
+- Trong HUD, khung phụ đề nằm giữa dải trống bên trái chip Vector Clamp (chip bắt đầu tại x = 1344 trên lưới 1920) nên không còn đè lên chip; trong cinematic, khung nằm giữa màn hình phía trên dòng "ENTER / SPACE: BỎ QUA".
+- Đã đối chiếu ảnh mới: `03_zone1_start_hud.png`, `05_zone2_dry_canal.png`, `06_zone3_foundry_line.png`, `07_zone4_relay_spire.png`, `09_ending_cinematic.png` — không còn dòng tiếng Anh bị cắt ở cạnh dưới.
+
+## 5. Lỗi thật do kiểm thử phát hiện và đã sửa
+
+| Lỗi | Cách phát hiện | Cách sửa |
+|-----|----------------|----------|
+| Camera đứng yên ở gốc tọa độ | Ảnh smoke / kiểm tra render | Gọi `require("g3d")` trong các tệp dùng `cam:apply(dt, g3d)` |
+| Depth buffer không được xóa, vật thể về sau bị che | Ảnh smoke | `love.graphics.clear(fc[1], fc[2], fc[3], 1, false, true)` trong `Gfx.beginScene` |
+| `assets.lua` dùng từ khóa `repeat` của Lua | Lint LuaJIT | Đổi tên trường |
+| Bloom/glow cháy trắng, letterbox thành màn đen | Ảnh smoke | Cân lại `unlit.glsl`/ngưỡng bright; sửa `composite.glsl` |
+| Hạ Warden xong mục tiêu không chuyển sang `ch4_broadcast` | `--smoke=campaign`: `World:event` đặt `flags[id]=true` trước khi gọi `onEvent` nên nhánh `warden_dead` của `zone4.lua` tự thoát sớm | Thêm chốt cục bộ `wardenHandled` trong `zone4.lua`, reset khi dựng lại zone |
+| `--smoke=input` đạt cục bộ nhưng trượt trên CI (software GL ~ 50 ms/khung) | CI run `51272855144` | Bộ kiểm thử thăm dò trạng thái mô phỏng (`z`, `onGround`, `speed`, `holding`, `ammo`, `shots`, `vx`) thay vì so mốc thời gian thực |
+| Phụ đề đè chip Vector Clamp, dòng tiếng Anh dài bị cắt | Ảnh `03_zone1_start_hud.png` | Bố cục động trong `drawSubtitleBox` (`src/ui.lua`) |
+
+## 6. Cách chạy lại kiểm chứng
+
+~~~powershell
+cd C:\Users\Admin\Downloads\cinderline-17
+& 'C:\Program Files\LOVE\lovec.exe' . --smoke=test
+& 'C:\Program Files\LOVE\lovec.exe' . --smoke=campaign
+& 'C:\Program Files\LOVE\lovec.exe' . --smoke=input
+~~~
+
+Hoặc xem trực tiếp trên GitHub Actions: mỗi lần push vào `master` (trừ khi chỉ đổi `.md`/`docs/`) sẽ chạy `lint` → `test` (3 bộ trên) → `package`.
+
+## 7. Giới hạn của kiểm chứng tự động
+
+- CI chạy không có thiết bị âm thanh thật (`SDL_AUDIODRIVER=dummy`, `ALSOFT_DRIVERS=null`) và dùng OpenGL phần mềm, nên chất lượng âm thanh, cảm giác ngắm bắn và hiệu năng trên GPU thật cần được cảm nhận trực tiếp khi chơi.
+- Bộ kiểm thử tự động kiểm tra trạng thái mô phỏng, va chạm, sát thương, trigger và ảnh chụp màn hình; không thay thế việc chơi thử bằng tay toàn bộ 4 chương.
