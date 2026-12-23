@@ -1,0 +1,16 @@
+# local planning workspace (raw downloads, probes, build-asset caches)
+.work-until/
+# build & packaging outputs (the .love is built in CI and attached as an artifact)
+dist/
+build/
+artifacts/
+*.love
+# local logs / caches
+cl17_debug.log
+cl17_smoke.log
+console.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+vendor/

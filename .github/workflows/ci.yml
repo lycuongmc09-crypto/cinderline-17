@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+      - name: Syntax-check every Lua source (LuaJIT parser)
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            if ! luajit -bl "$f" > /dev/null; then echo "::error file=$f::Lua syntax error"; fail=1; fi
+          done < <(find main.lua conf.lua src tools -name '*.lua' -not -path '*/__pycache__/*')
+          echo "checked $(find main.lua conf.lua src tools -name '*.lua' | wc -l) files"
+          exit $fail
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LOVE 11.5, xvfb and software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq love xvfb libgl1-mesa-dri libglx-mesa0 libopenal1
+          love --version
+      - name: Run scripted acceptance suite (--smoke=test)
+        run: |
+          set -o pipefail
+          timeout 150 xvfb-run -a -s "-screen 0 1280x720x24" \
+            env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 \
+            love . --smoke=test 2>&1 | tee console.log
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          touch cl17_smoke.log cl17_debug.log
+          echo '--- cl17_debug.log ---'; tail -n 40 cl17_debug.log || true
+          echo '--- cl17_smoke.log ---'; tail -n 80 cl17_smoke.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acceptance-logs
+          path: |
+            cl17_smoke.log
+            cl17_debug.log
+            console.log
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build distributable cinderline-17.love
+        run: |
+          zip -r -q cinderline-17.love main.lua conf.lua src g3d assets docs README.md
+          ls -lh cinderline-17.love
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinderline-17-love
+          path: cinderline-17.love
+          if-no-files-found: error
+          retention-days: 14
