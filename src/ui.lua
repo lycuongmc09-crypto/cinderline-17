@@ -773,21 +773,41 @@ local function drawObjective(game)
     local obj = getObjective(game)
     if not obj.vi then return 0 end
     local w = 760
+    local wrapW = w - 48
     local x = VW / 2 - w / 2
     local y = 26
-    local h = obj.hint and 118 or 92
+    -- Measure wrapped lines of the title and hint so long objectives grow the
+    -- panel downward instead of spilling over its bottom border.
+    local titleFont = font("ui_semi", 27)
+    local lhT = math.max(24, math.floor(titleFont:getHeight() + 0.5))
+    local okT, _, tLines = pcall(titleFont.getWrap, titleFont, tostring(obj.vi), wrapW)
+    local nT = (okT and type(tLines) == "table" and #tLines) or 1
+    if nT < 1 then nT = 1 end
+    local hintText = obj.hint and tostring(obj.hint) or nil
+    if hintText == "" then hintText = nil end
+    local lhH, nH = 0, 0
+    if hintText then
+        local hintFont = font("ui", 21)
+        lhH = math.max(20, math.floor(hintFont:getHeight() + 0.5))
+        local okH, _, hLines = pcall(hintFont.getWrap, hintFont, hintText, wrapW)
+        nH = (okH and type(hLines) == "table" and #hLines) or 1
+        if nH < 1 then nH = 1 end
+    end
+    local titleY = y + 34
+    local hintY = titleY + nT * lhT + 4
+    local h = (hintY - y) + (hintText and (nH * lhH) or 0) + 14
     panel(x, y, w, h, 0.60, colA(AMBER, 0.30))
     local f = font("mono", 18)
     setCol(TEAL)
     local label = "MỤC TIÊU"
-    love.graphics.print(label, VW / 2 - textWidth(label, f) / 2, y + 12)
-    f = font("ui_semi", 27)
+    love.graphics.print(label, VW / 2 - textWidth(label, f) / 2, y + 8)
+    font("ui_semi", 27)
     setCol(WHITE_TXT)
-    love.graphics.printf(tostring(obj.vi), x + 24, y + 38, w - 48, "center")
-    if obj.hint then
+    love.graphics.printf(tostring(obj.vi), x + 24, titleY, wrapW, "center")
+    if hintText then
         font("ui", 21)
         setCol(MUTED)
-        love.graphics.printf(tostring(obj.hint), x + 24, y + 72, w - 48, "center")
+        love.graphics.printf(hintText, x + 24, hintY, wrapW, "center")
     end
     hline(VW / 2 - 120, y + h + 7, 240, AMBER, 3)
     return y + h + 14
