@@ -537,7 +537,10 @@ end
 
 function Smoke.update(game, dt)
     if not Smoke.active then return end
-    Smoke.t = Smoke.t + dt
+    -- Mirror Game:update's clamped simulation step. Raw LUA dt can jump by most of a
+    -- second after a heavy zone load on slow hardware, which used to skip past
+    -- scheduled assertions before the simulated player got a single frame.
+    Smoke.t = Smoke.t + math.min(dt or 0, 0.05)
     for _, s in ipairs(Smoke.steps) do
         if not s.done and Smoke.t >= s.at then
             s.done = true
