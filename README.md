@@ -47,7 +47,7 @@ Chi tiết kịch bản trong [docs/STORY.md](docs/STORY.md); hướng dẫn t�
 | Space | Nhảy |
 | Shift | Chạy nhanh |
 | Ctrl | Ngồi xuống / nép người |
-| E | Tương tác (cầu dao, van, bảng điều khiển…) |
+| E | Phản hồi tương tác của vũ khí (pulse viewmodel); cầu dao, van, bảng điều khiển tự kích hoạt khi tới gần |
 | F | Bật / tắt đèn pin |
 | Tab (hoặc H) | Hiện / ẩn bảng điều khiển |
 | M | Tắt / bật tiếng |
@@ -152,3 +152,4 @@ Dự án được xây dựng trong một phiên làm việc có giới hạn th
 - Giọng radio là giọng tổng hợp; câu thoại nhặt Clamp trong bản audio tiếng Anh nói nhầm nút trái, phụ đề tiếng Việt trong game đã ghi đúng thao tác (giữ Chuột phải để kéo, thả để phóng).
 - Vật lý dùng AABB tự viết (không dùng love.physics); chưa hỗ trợ tay cầm, chưa có nhiều ô lưu thủ công (chỉ checkpoint tự động).
 - Các kiểm thử tự động chạy render phần mềm qua Xvfb trong CI; trải nghiệm âm thanh và cảm giác chơi thực tế nên được kiểm tra thêm trên máy có card đồ họa.
+- Phím E hiện chỉ kích hoạt phản hồi tương tác trên viewmodel vũ khí (pulse); cầu dao, van điều áp, bảng phát sóng và việc nhặt Vector Clamp đều tự kích hoạt theo vùng tiếp cận (trigger), chưa có hệ thống tương tác thế giới gán riêng cho E.
