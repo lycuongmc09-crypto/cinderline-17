@@ -1,7 +1,8 @@
 -- Automated smoke + acceptance driver for CINDERLINE 17.
--- Usage: lovec . --smoke=<title|new|zones|flow|ending|test>
+-- Usage: lovec . --smoke=<title|new|zones|flow|ending|test|campaign>
 --   title/new/zones/flow/ending : capture screenshots + logs (visual smoke)
 --   test                        : scripted acceptance checks, exits 0 on pass / 1 on fail
+--   campaign                    : end-to-end run driven only by real in-game triggers, exits 0 on pass
 local IS_WIN = package.config:sub(1, 1) == "\\"
 local Smoke = { active = false, t = 0, steps = {}, idx = 1, mode = "title", shots = {} }
 local SLOG = IS_WIN and "C:/Users/Admin/AppData/Local/Temp/opencode/cl17_smoke.log" or "cl17_smoke.log"
@@ -225,6 +226,128 @@ function Smoke.init(game, args)
             check("title: returns to title after ending", g.state == "title")
         end)
         add(4.8, function(g)
+            local total = passed + failed
+            print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
+            print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")
+            os.exit(failed == 0 and 0 or 1)
+        end)
+    elseif mode == "campaign" then
+        -- End-to-end campaign: every chapter is advanced ONLY through real gameplay triggers
+        -- (pickups, explosions, zone_complete triggers, boss death, broadcast console).
+        local Props = require("src.props")
+        local Enemies = require("src.enemies")
+        local Cin = require("src.cinematics")
+        local st = {}
+        local function tp(g, x, y)
+            local p = g.player
+            if not p then return end
+            p.x, p.y, p.z = x, y, 0.2
+            p.vx, p.vy, p.vz = 0, 0, 0
+            if p.health and p.health < 100 then p.health = 100 end
+            p.alive = true
+        end
+        local function note(k, v) print("[CAMPAIGN] " .. k .. " = " .. tostring(v)) end
+        add(0.4, function(g)
+            g:startNewGame()
+            check("campaign: new game enters intro", g.state == "intro")
+            if g.cine then g.cine.t = math.max(g.cine.t or 0, 0.6) end
+            local ok = Cin.skip(g)
+            check("campaign: intro skipped", ok == true and g.state == "playing")
+        end)
+        add(0.8, function(g) tp(g, 10, 2.3) end)
+        add(1.2, function(g)
+            local p = g.player
+            check("ch1: clamp picked up", p.clampUnlocked == true and g.world.flags.clamp_picked == true)
+            check("ch1: objective ch1_clamp", g.objectiveKey == "ch1_clamp", tostring(g.objectiveKey))
+            local target
+            for _, pr in ipairs(g.world.props or {}) do if pr.kind == "canister" then target = pr; break end end
+            if target then
+                target.x, target.y, target.z = 41.5, 0, 1.4
+                if target.body then target.body.x, target.body.y, target.body.z = 41.5, 0, 1.4 end
+                Props.damage(target, 999, g, { x = 1, y = 0, z = 0 })
+            end
+        end)
+        add(1.6, function(g)
+            check("ch1: barricade blown open", g.world.flags.barricade_down == true and g.objectiveKey == "ch1_gate", tostring(g.objectiveKey))
+            tp(g, 57, 0)
+        end)
+        add(2.0, function(g)
+            note("after zone1 exit", "zone=" .. tostring(g.zoneIndex) .. " state=" .. tostring(g.state) .. " obj=" .. tostring(g.objectiveKey))
+            check("zone2: exit trigger loads Dry Canal", g.zoneIndex == 2 and g.world.meta.id == "zone2", tostring(g.zoneIndex))
+            check("zone2: state playing & objective ch2_sluice", g.state == "playing" and g.objectiveKey == "ch2_sluice", tostring(g.state) .. "/" .. tostring(g.objectiveKey))
+            tp(g, 0, -6.4)
+        end)
+        add(2.4, function(g)
+            check("zone2: valve A opened by proximity trigger", g.world.flags.valve_a == true and g.world._z2 ~= nil and g.world._z2.a == true, tostring(g.world.flags.valve_a))
+            check("zone2: sluice still shut after one valve", g.world.flags.sluice_open ~= true)
+            tp(g, 16, 6.4)
+        end)
+        add(2.8, function(g)
+            check("zone2: valve B opened by proximity trigger", g.world.flags.valve_b == true, tostring(g.world.flags.valve_b))
+            check("zone2: sluice opens after both valves", g.world.flags.sluice_open == true and g.objectiveKey == "ch2_cross", tostring(g.objectiveKey))
+            tp(g, 35, 0)
+        end)
+        add(3.2, function(g)
+            note("after zone2 exit", "zone=" .. tostring(g.zoneIndex) .. " state=" .. tostring(g.state) .. " obj=" .. tostring(g.objectiveKey))
+            check("zone3: exit trigger loads Foundry Line", g.zoneIndex == 3 and g.world.meta.id == "zone3", tostring(g.zoneIndex))
+            check("zone3: state playing & objective ch3_breakers", g.state == "playing" and g.objectiveKey == "ch3_breakers", tostring(g.state) .. "/" .. tostring(g.objectiveKey))
+            tp(g, -10, -8)
+        end)
+        add(3.6, function(g)
+            check("zone3: breaker 1 engaged", g.world.flags.breaker_1 == true, tostring(g.world.flags.breaker_1))
+            check("zone3: lift still unpowered after 1 breaker", g.world.flags.power_on ~= true)
+            tp(g, 4, 9)
+        end)
+        add(4.0, function(g)
+            check("zone3: breaker 2 engaged", g.world.flags.breaker_2 == true, tostring(g.world.flags.breaker_2))
+            check("zone3: lift still unpowered after 2 breakers", g.world.flags.power_on ~= true)
+            tp(g, 18, -8.5)
+        end)
+        add(4.4, function(g)
+            check("zone3: breaker 3 engaged", g.world.flags.breaker_3 == true, tostring(g.world.flags.breaker_3))
+            check("zone3: power restored & objective ch3_lift", g.world.flags.power_on == true and g.objectiveKey == "ch3_lift", tostring(g.objectiveKey))
+            tp(g, 31, 0)
+        end)
+        add(4.8, function(g)
+            note("after zone3 exit", "zone=" .. tostring(g.zoneIndex) .. " state=" .. tostring(g.state) .. " obj=" .. tostring(g.objectiveKey))
+            check("zone4: exit trigger loads Relay Spire", g.zoneIndex == 4 and g.world.meta.index == 4 and g.world.meta.id == "relay_spire", tostring(g.zoneIndex))
+            check("zone4: state playing & objective ch4_reach", g.state == "playing" and g.objectiveKey == "ch4_reach", tostring(g.state) .. "/" .. tostring(g.objectiveKey))
+            -- (-9.4, 0) lies inside both reach_arena (x=-12, r=3.2) and boss_arena (x=-7, r=3.0) triggers
+            tp(g, -9.4, 0)
+        end)
+        add(5.2, function(g)
+            local boss = nil
+            for _, e in ipairs(g.world.enemies or {}) do if e.kind == "warden" and e.alive ~= false then boss = e; break end end
+            st.boss = boss
+            check("zone4: boss arena trigger spawns Warden", boss ~= nil and g.world.flags.boss_spawned == true)
+            check("zone4: objective ch4_boss", g.objectiveKey == "ch4_boss", tostring(g.objectiveKey))
+            if boss and g.player then
+                for _ = 1, 12 do
+                    if boss.alive == false or boss.hp <= 0 then break end
+                    Enemies.damage(boss, 99999, g.player.x, g.player.y, g.player.z + 1, { weapon = "pulse", game = g })
+                end
+            end
+        end)
+        -- Warden plays a death sequence: onEnemyKilled (and therefore warden_dead) arrives ~0.6s after hp hits 0
+        add(5.95, function(g)
+            local boss = st.boss
+            check("zone4: Warden defeated via damage pipeline", boss ~= nil and (boss.alive == false or boss.hp <= 0), boss and tostring(boss.hp))
+            check("zone4: warden_dead opens broadcast console", g.world.flags.warden_dead == true and g.world.flags.broadcast_open == true, tostring(g.objectiveKey))
+            check("zone4: objective advances to broadcast", g.objectiveKey == "ch4_broadcast", tostring(g.objectiveKey))
+            tp(g, 22.0, 0)
+        end)
+        add(6.45, function(g)
+            check("ending: broadcast console triggers ending cinematic", g.state == "ending" and type(g.cine) == "table" and g.cine.active == true, tostring(g.state))
+        end)
+        add(6.75, function(g)
+            g:finishEnding()
+            check("ending: credits state active", g.state == "ending" and g.cineDone == true and not (type(g.cine) == "table" and g.cine.active == true))
+        end)
+        add(7.05, function(g)
+            g:toTitle()
+            check("ending: return to title", g.state == "title")
+        end)
+        add(7.45, function(g)
             local total = passed + failed
             print(string.format("[TEST] SUMMARY passed=%d failed=%d total=%d", passed, failed, total))
             print(failed == 0 and "[TEST] ALL PASSED" or "[TEST] FAILURES PRESENT")

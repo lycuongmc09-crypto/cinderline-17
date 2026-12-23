@@ -11,6 +11,7 @@ local FLOOR = 0.2
 
 -- Shared state (reset in build so a replayed zone starts clean).
 local bossSpawned = false
+local wardenHandled = false -- World:event sets flags[id]=true before onEvent runs, so the handler needs its own latch
 local broadcastDone = false
 local consoleLight = nil
 local beaconLights = {}
@@ -85,6 +86,7 @@ return {
 
     build = function(world)
         bossSpawned = false
+        wardenHandled = false
         broadcastDone = false
         consoleLight = nil
         beaconLights = {}
@@ -586,7 +588,8 @@ return {
             game:setMarker(8, 0, 2.2, "WARDEN", { 1.0, 0.35, 0.25 })
             game:radio("ch4_warden")
         elseif id == "warden_dead" then
-            if world.flags.warden_dead then return end
+            if wardenHandled then return end
+            wardenHandled = true
             world.flags.warden_dead = true
             world.flags.broadcast_open = true
             local ex, ey, ez = 8, 0, FLOOR + 1.2
