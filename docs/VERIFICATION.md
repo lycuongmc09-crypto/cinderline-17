@@ -61,8 +61,8 @@ Chạy trực tiếp gói `.love` tải từ artifact CI của run `51277987663`
 - `lovec.exe dist\\cinderline-17.love --smoke=title` → EXIT 0 sau 4,2 s, log `[SMOKE] DONE title`.
 - `lovec.exe dist\\cinderline-17.love --smoke=test` → EXIT 0 sau 6,6 s, `[TEST] SUMMARY passed=52 failed=0 total=52`, `[TEST] ALL PASSED`.
 - `lovec.exe dist\\cinderline-17.love --smoke=input` → EXIT 0 sau 11,2 s, `[TEST] SUMMARY passed=16 failed=0 total=16`, `[TEST] ALL PASSED` (đủ cả Ctrl, F, chuột, Esc, M, E).
+- `lovec.exe dist\\cinderline-17.love --smoke=campaign` → EXIT 0 sau 8 s, `[TEST] SUMMARY passed=29 failed=0 total=29`, `[TEST] ALL PASSED` (chơi xuyên 4 chương bằng trigger thật).
 - Kiểm tra toàn vẹn: 39.216.726 bytes, SHA-256 `ECD1D19488DB09F93E2CABA72BE60EF0DB97DC99737DC5E5E630FF1CB0F07D81` (khớp artifact `cinderline-17-love/cinderline-17.love` của CI).
-
 - Ảnh chụp trong `docs/screenshots/` (10 ảnh) được tạo lại từ các lần chạy trên: ảnh 01–03 và 09–10 lúc 14:16–14:18 ICT, ảnh 04–08 lúc 14:25–14:26 ICT ngày 2026-12-23.
 
 ## 4b. Kiểm chứng khung mục tiêu sau thay đổi `e803ce7`
