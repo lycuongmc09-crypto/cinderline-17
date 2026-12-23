@@ -84,7 +84,7 @@ Chạy trực tiếp gói `.love` tải từ artifact CI của run `51279890767`
 - **Hiện tượng:** gói `.love` chạy cục bộ trên máy yếu có lúc báo `FAIL input: holding W walks forward (2.00->2.16)` (15/16), trong khi CI và các lần chạy đơn lẻ đạt 16/16.
 - **Nguyên nhân:** `Game:update` và `Player.update` kẹp `dt ≤ 0,05` giây mô phỏng mỗi khung hình, còn `Smoke.update` cộng `dt` thô của LÖVE. Khi một khung hình tải zone 1 mất ~0,4–0,7 s, `Smoke.t` nhảy qua cả mốc 0.8 (bật W) lẫn mốc 1.5 (kiểm tra) trong cùng một khung; người chơi chỉ kịp mô phỏng một bước 0,05 s nên dịch chuyển 0,16–0,24 m thay vì > 0,8 m.
 - **Sửa:** `Smoke.update` cộng `math.min(dt, 0.05)` giống bước mô phỏng của game (`src/smoke.lua`, commit `a9aed71`).
-- **Sau sửa:** nguồn chạy liên tiếp `--smoke=input` 3 lần đều 16/16 (11,6 / 11,8 / 11,7 s), `--smoke=test` 52/52 (7,1 s), `--smoke=campaign` 29/29 (10,0 s), `--smoke=title` EXIT 0 (4,7 s); CI run `51279890767` xanh (52/52, 29/29, 16/16); gói `.love` mới chạy đủ 4 chế độ đều EXIT 0.
+- **Sau sửa:** nguồn chạy liên tiếp `--smoke=input` 3 lần đều 16/16 (11,6 / 11,8 / 11,7 s), `--smoke=test` 52/52 (7,1 s), `--smoke=campaign` 29/29 (10,0 s), `--smoke=title` EXIT 0 (4,7 s); CI run `51279890767` xanh (52/52, 29/29, 16/16); gói `.love` mới chạy đủ 4 chế độ đều EXIT 0. Sau sửa, các chế độ ảnh chụp `--smoke=new|zones|flow|ending` chạy tuần tự từ nguồn đều EXIT 0 (11,4 / 17,5 / 8,5 / 12,6 s), log xác nhận `[SMOKE] DONE ending`, ảnh trong `%APPDATA%\LOVE\cinderline17\smoke_*.png` ghi lúc 14:55:52–14:56:37 ICT. Sau sửa, các chế độ ảnh chụp `--smoke=new|zones|flow|ending` chạy tuần tự từ nguồn đều EXIT 0 (11,4 / 17,5 / 8,5 / 12,6 s), log xác nhận `[SMOKE] DONE ending`, ảnh trong `%APPDATA%\LOVE\cinderline17\smoke_*.png` ghi lúc 14:55:52–14:56:37 ICT.
 
 ## 5. Lỗi thật do kiểm thử phát hiện và đã sửa
 
@@ -116,3 +116,9 @@ Hoặc xem trực tiếp trên GitHub Actions: mỗi lần push vào `master` (t
 - CI chạy không có thiết bị âm thanh thật (`SDL_AUDIODRIVER=dummy`, `ALSOFT_DRIVERS=null`) và dùng OpenGL phần mềm, nên chất lượng âm thanh, cảm giác ngắm bắn và hiệu năng trên GPU thật cần được cảm nhận trực tiếp khi chơi.
 - Phím E hiện chỉ tạo phản hồi tương tác trên viewmodel vũ khí (pulse); cầu dao, van điều áp, bảng phát sóng và việc nhặt Vector Clamp đều kích hoạt tự động theo vùng tiếp cận (trigger), chưa có hệ thống dùng E để tương tác thế giới.
 - Bộ kiểm thử tự động kiểm tra trạng thái mô phỏng, va chạm, sát thương, trigger và ảnh chụp màn hình; không thay thế việc chơi thử bằng tay toàn bộ 4 chương.
+
+## 8. Bản phát hành GitHub
+
+- **Release [v1.0.0](https://github.com/lycuongmc09-crypto/cinderline-17/releases/tag/v1.0.0)** phát hành lúc 2026-12-23T07:59:23Z, trỏ tới commit `98435ba816ceb6127dad7c8f05394692ab35a547` (bản tài liệu của bản dựng `a9aed71`).
+- Asset duy nhất: `cinderline-17.love` — **39.217.102 bytes**, digest GitHub xác nhận `sha256:fc35f75fd7868e55abea7e9ba54493c48e70744b8099bc35e8a2c5e0add48fd7` (khớp `dist/cinderline-17.love` và artifact job `package` của CI run [51279890767](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51279890767)).
+- Bản phát hành gồm mô tả tiếng Việt, bảng điều khiển, kết quả kiểm chứng và danh sách hạn chế đã biết.

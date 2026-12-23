@@ -63,11 +63,13 @@ Chi tiết kịch bản trong [docs/STORY.md](docs/STORY.md); hướng dẫn t�
 cd C:\Users\Admin\Downloads\cinderline-17
 & 'C:\Program Files\LOVE\love.exe' .
 
-# Cách 2: chạy gói .love (tải artifact cinderline-17-love từ GitHub Actions)
+# Cách 2: chạy gói .love đã đóng gói trong dist/ (hoặc tải từ Release v1.0.0)
 & 'C:\Program Files\LOVE\love.exe' dist\cinderline-17.love
 ~~~
 
 Trên Linux/macOS: **love .** hoặc **love cinderline-17.love**.
+
+Bản phát hành chính thức: **[CINDERLINE 17 v1.0.0](https://github.com/lycuongmc09-crypto/cinderline-17/releases/tag/v1.0.0)** — tải `cinderline-17.love` (39.217.102 bytes, SHA-256 `FC35F75F…ADD48FD7`).
 
 Tiến trình được lưu tự động ở mỗi đầu chương/checkpoint (thư mục save của LÖVE, ví dụ **%APPDATA%\LOVE\cinderline17** trên Windows); mục **TIẾP TỤC** ở màn hình chính sẽ khôi phục lần chơi gần nhất.
 
