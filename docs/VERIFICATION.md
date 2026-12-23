@@ -111,6 +111,8 @@ cd C:\Users\Admin\Downloads\cinderline-17
 
 Hoặc xem trực tiếp trên GitHub Actions: mỗi lần push vào `master` (trừ khi chỉ đổi `.md`/`docs/`) sẽ chạy `lint` → `test` (3 bộ trên) → `package`.
 
+Khi chạy lặp nhiều lượt để kiểm tra độ ổn định, xem lưu ý ở mục 9: chạy tuần tự và tránh để các script có `taskkill /F /IM lovec.exe` chạy chồng nhau.
+
 ## 7. Giới hạn của kiểm chứng tự động
 
 - CI chạy không có thiết bị âm thanh thật (`SDL_AUDIODRIVER=dummy`, `ALSOFT_DRIVERS=null`) và dùng OpenGL phần mềm, nên chất lượng âm thanh, cảm giác ngắm bắn và hiệu năng trên GPU thật cần được cảm nhận trực tiếp khi chơi.
@@ -122,3 +124,9 @@ Hoặc xem trực tiếp trên GitHub Actions: mỗi lần push vào `master` (t
 - **Release [v1.0.0](https://github.com/lycuongmc09-crypto/cinderline-17/releases/tag/v1.0.0)** phát hành lúc 2026-12-23T07:59:23Z, trỏ tới commit `98435ba816ceb6127dad7c8f05394692ab35a547` (bản tài liệu của bản dựng `a9aed71`).
 - Asset duy nhất: `cinderline-17.love` — **39.217.102 bytes**, digest GitHub xác nhận `sha256:fc35f75fd7868e55abea7e9ba54493c48e70744b8099bc35e8a2c5e0add48fd7` (khớp `dist/cinderline-17.love` và artifact job `package` của CI run [51279890767](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51279890767)).
 - Bản phát hành gồm mô tả tiếng Việt, bảng điều khiển, kết quả kiểm chứng và danh sách hạn chế đã biết.
+
+## 9. Ghi chú về độ ổn định của script smoke cục bộ
+
+- Các lượt chạy đơn lẻ/tuần tự trên bản tải từ Release (cùng hash với `dist/`): 5/5 lượt `campaign` đạt 29/29, và 12/12 lượt `test`/`campaign`/`input` (4 vòng) đạt 52/52, 29/29, 16/16; stdout đầy đủ, stderr 47 byte.
+- Một lượt `test` từng trả `rc=1` với stdout/stderr rỗng, smoke log dừng giữa chừng và `cl17_debug.log` không có `LOVE ERROR`/traceback. Nguyên nhân: hai script kiểm chứng cục bộ chạy chồng nhau; script sau gọi `taskkill /F /IM lovec.exe` ở bước khởi động đúng lúc lượt `test` của script trước đang chạy (15:07:04 ICT, sau 4,7 s; tiến trình script sau bắt đầu 15:07:04). Đây là nhiễu do công cụ kiểm chứng, không phải lỗi game. Hãy chạy tuần tự từng script và không dùng lệnh `taskkill` khi cửa sổ `love.exe` đang mở.
+- Sau khi các script trùng kết thúc, 12/12 lượt nêu trên hoàn tất không lỗi. Một cửa sổ game thật `love.exe` (`CINDERLINE 17`, mở từ Explorer lúc 15:11:14 ICT) được ghi nhận đang phản hồi bình thường.
