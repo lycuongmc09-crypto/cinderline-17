@@ -14,14 +14,16 @@ Hồ sơ kiểm chứng của bản phát hành ngày 2026-12-23. Mọi số li�
 | `b4c081c` | Thêm `--smoke=input` (giả lập phím/chuột thật), thêm bước CI | [51272855144](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51272855144) | `test` thất bại — xem mục 5 |
 | `81d0e31` | `--smoke=input` chuyển sang thăm dò trạng thái mô phỏng thay vì đồng hồ thực | [51273204717](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51273204717) | thành công |
 | `045dfea` | Khung phụ đề tự co giãn theo số dòng xuống dòng, không đè chip Vector Clamp; chụp lại 10 ảnh | [51274647804](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51274647804) | thành công |
+| `45394e8` | Vá `pcall` trong `drawObjective` để lấy bảng dòng xuống dòng (bề rộng bị lấy nhầm thay vì số dòng) | — | bước đệm |
+| `e803ce7` | Khung mục tiêu tự giãn theo tiêu đề + gợi ý xuống dòng; chụp lại ảnh 04–08 | [51275919249](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51275919249) | thành công |
 
-## 2. Kết quả CI mới nhất (run `51274647804`, commit `045dfea`)
+## 2. Kết quả CI mới nhất (run `51275919249`, commit `e803ce7`)
 
 | Job | Kết quả | Thời gian |
 |-----|---------|-----------|
-| `lint` (LuaJIT `luajit -bl` toàn bộ `main.lua`, `conf.lua`, `src/`, `tools/`) | success | 12 s |
-| `test` | success | 43 s |
-| `package` (đóng gói `cinderline-17.love`) | success | 10 s |
+| `lint` (LuaJIT `luajit -bl` toàn bộ `main.lua`, `conf.lua`, `src/`, `tools/`) | success | 31 s (07:26:46–07:27:17Z) |
+| `test` | success | 41 s (07:26:40–07:27:21Z) |
+| `package` (đóng gói `cinderline-17.love`) | success | 8 s (07:27:27–07:27:35Z) |
 
 Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 
@@ -31,7 +33,7 @@ Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 | Chơi xuyên chiến dịch bằng trigger thật | `love . --smoke=campaign` | **29/29 PASS** (`acceptance-campaign.log`) |
 | Đường nhập liệu thật | `love . --smoke=input` | **9/9 PASS** (`acceptance-input.log`) |
 
-- Gói phát hành: `cinderline-17.love` (39.171.612 bytes, SHA-256 `71932704F1A838CEE18989E6E7C8C4E277EC7BAE9E65DC802A6EE64CDE8F3279`), dựng bởi job `package` và được sao chép vào `dist/cinderline-17.love`.
+- Gói phát hành: `cinderline-17.love` (39.218.481 bytes, SHA-256 `F1FADB738E05AB6D79E8332D972063C260903275EA2B2D36E66AE8CF4ABB9DE5`), dựng bởi job `package` của run `51275919249` và được sao chép vào `dist/cinderline-17.love`.
 - Bản sao artifact phục vụ đối chiếu nằm ở `artifacts/` (không đưa vào git): `acceptance-logs/{acceptance-test,acceptance-campaign,acceptance-input,console,cl17_debug,cl17_smoke}.log` và `cinderline-17-love/cinderline-17.love`.
 
 ### Nội dung từng bộ kiểm thử
@@ -44,11 +46,16 @@ Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 
 - `lovec.exe . --smoke=title` → EXITED_0 (ảnh `smoke_title.png`).
 - `lovec.exe . --smoke=new` → EXITED_0 (`smoke_intro.png`, `smoke_zone1_start.png`).
-- `lovec.exe . --smoke=zones` → EXITED_0 (`smoke_zone1.png` … `smoke_zone4.png`).
-- `lovec.exe . --smoke=flow` → EXITED_0 (`smoke_flow_start.png`, `smoke_flow_after_explosion.png`; log: `clamp=true objective=ch1_clamp`, `after canister explosion objective=ch1_gate flag_down=true`).
+- `lovec.exe . --smoke=zones` → EXITED_0 sau khi sửa khung mục tiêu (`smoke_zone1.png` … `smoke_zone4.png`, ghi lúc 14:25 ICT).
+- `lovec.exe . --smoke=flow` → EXITED_0 sau khi sửa (`smoke_flow_after_explosion.png`, ghi lúc 14:26 ICT).
 - `lovec.exe . --smoke=ending` → EXITED_0 (`smoke_zone4_ending_start.png`, `smoke_ending_cine.png`, `smoke_ending_credits.png`).
 - `lovec.exe . --smoke=input` → EXITED_0, 9/9 PASS (trước khi đẩy lên CI).
-- Ảnh chụp trong `docs/screenshots/` (10 ảnh) được tạo lại từ các lần chạy trên lúc 14:16–14:18 ICT ngày 2026-12-23.
+- Ảnh chụp trong `docs/screenshots/` (10 ảnh) được tạo lại từ các lần chạy trên: ảnh 01–03 và 09–10 lúc 14:16–14:18 ICT, ảnh 04–08 lúc 14:25–14:26 ICT ngày 2026-12-23.
+
+## 4b. Kiểm chứng khung mục tiêu sau thay đổi `e803ce7`
+
+- `drawObjective` (`src/ui.lua`) đo số dòng thực tế của tiêu đề và gợi ý bằng `Font:getWrap` (lấy đúng phần tử thứ ba của `pcall`), chiều cao khung `h = (hintY - y) + hintN * lineHeight + 14`, đường gạch chân và thanh tiến độ boss hạ xuống theo.
+- Đối chiếu ảnh `06_zone3_foundry_line.png` (tiêu đề “Cấp điện bằng ba cầu dao”, gợi ý 2 dòng) và `07_zone4_relay_spire.png` (tiêu đề “Vào sân thượng Tháp Truyền Phát”, gợi ý 2 dòng): toàn bộ dòng thứ hai nằm trong viền khung, đường gạch chân màu cam ở dưới viền (đo trên ảnh 1280 px: đường gạch chân tại y = 114–116, các dòng chữ trong khoảng y = 43–97).
 
 ## 4. Kiểm chứng giao diện sau thay đổi `045dfea`
 
@@ -67,6 +74,7 @@ Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 | Hạ Warden xong mục tiêu không chuyển sang `ch4_broadcast` | `--smoke=campaign`: `World:event` đặt `flags[id]=true` trước khi gọi `onEvent` nên nhánh `warden_dead` của `zone4.lua` tự thoát sớm | Thêm chốt cục bộ `wardenHandled` trong `zone4.lua`, reset khi dựng lại zone |
 | `--smoke=input` đạt cục bộ nhưng trượt trên CI (software GL ~ 50 ms/khung) | CI run `51272855144` | Bộ kiểm thử thăm dò trạng thái mô phỏng (`z`, `onGround`, `speed`, `holding`, `ammo`, `shots`, `vx`) thay vì so mốc thời gian thực |
 | Phụ đề đè chip Vector Clamp, dòng tiếng Anh dài bị cắt | Ảnh `03_zone1_start_hud.png` | Bố cục động trong `drawSubtitleBox` (`src/ui.lua`) |
+| Khung mục tiêu cắt mất dòng gợi ý thứ hai (chữ tràn qua viền dưới) | Ảnh `07_zone4_relay_spire.png`, `06_zone3_foundry_line.png` | `drawObjective` đo số dòng xuống dòng thật; sửa `pcall` lấy nhầm bề rộng thay vì bảng dòng (`src/ui.lua`) |
 
 ## 6. Cách chạy lại kiểm chứng
 
