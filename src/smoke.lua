@@ -385,6 +385,20 @@ function Smoke.init(game, args)
         add(9.72, function(g)
             check("input: Esc resumes from the pause menu", g.state == "playing", tostring(g.state))
             love.keyboard.isDown, love.mouse.isDown = origKD, origMD
+            -- M -> Game:keypressed -> Audio.toggleMute (global mute toggle), then toggle back
+            local Audio = require("src.audio")
+            st.muted0 = Audio.muted and true or false
+            love.keypressed("m")
+            st.muted1 = Audio.muted and true or false
+            love.keypressed("m")
+            check("input: M toggles mute on and off", st.muted1 ~= st.muted0 and (Audio.muted and true or false) == st.muted0,
+                string.format("%s->%s->%s", tostring(st.muted0), tostring(st.muted1), tostring(Audio.muted)))
+            -- E -> Game:keypressed -> Player.keypressed (interact pulse on the viewmodel)
+            local p = g.player
+            p.interactPulse = 0
+            love.keypressed("e")
+            check("input: E triggers the interact pulse", (p.interactPulse or 0) >= 0.5,
+                string.format("interactPulse=%.2f", p.interactPulse or 0))
         end)
         add(10.0, function(g)
             local total = passed + failed
