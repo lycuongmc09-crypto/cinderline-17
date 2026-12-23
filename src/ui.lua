@@ -1119,36 +1119,69 @@ local function drawSubtitleBox(game, opts)
     end
     if alpha <= 0.02 then return true end
 
-    local w, h = 1120, 168
-    local x, y = VW / 2 - w / 2, VH - 392
-    if opts.lower then y = VH - 330 end
-    panel(x, y, w, h, 0.84 * alpha, colA(scol, 0.65 * alpha))
+    -- Layout: wrap the FULL text so the box keeps a stable height while the
+    -- typewriter runs, and grow upward from a fixed bottom edge.
+    local w = 1000
+    local wrapW = w - 64
+    local viFont = font("ui", 28)
+    local lhVi = math.max(24, math.floor(viFont:getHeight() + 0.5))
+    local okV, _, viLines = pcall(viFont.getWrap, viFont, full, wrapW)
+    local nVi = (okV and type(viLines) == "table" and #viLines) or 1
+    if nVi < 1 then nVi = 1 end
+    local enText = nil
+    if sub.en and tostring(sub.en) ~= "" and tostring(sub.en) ~= full then enText = tostring(sub.en) end
+    local enFont = font("ui", 19)
+    local lhEn = math.max(18, math.floor(enFont:getHeight() + 0.5))
+    local nEn = 0
+    if enText then
+        local okE, _, enLines = pcall(enFont.getWrap, enFont, enText, wrapW)
+        nEn = (okE and type(enLines) == "table" and #enLines) or 1
+        if nEn < 1 then nEn = 1 end
+    end
+    local headH = 62
+    local viH = nVi * lhVi
+    local enH = enText and (8 + nEn * lhEn) or 0
+    local h = headH + viH + enH + 20
+    local x, bottom
+    if opts.lower then
+        -- Cinematics: centred above the skip hint.
+        x = math.floor(VW / 2 - w / 2)
+        bottom = VH - 132
+    else
+        -- HUD: centred in the free strip between the left margin and the
+        -- Vector Clamp chip (VW - 36 - 540) so the two never overlap.
+        local areaLeft, areaRight = 36, VW - 36 - 540 - 24
+        x = areaLeft + math.floor((areaRight - areaLeft - w) / 2)
+        bottom = VH - 224
+    end
+    local y = bottom - h
+    panel(x, y, w, h, 0.86 * alpha, colA(scol, 0.65 * alpha))
     setCol(colA(scol, alpha))
     love.graphics.rectangle("fill", x, y + 14, 7, h - 28)
     -- speaker label
     local lab = speakerLabel(speaker) .. " // RADIO"
     local lf = font("cond", 26)
     setCol(colA(scol, alpha))
-    love.graphics.print(lab, x + 28, y + 16)
+    love.graphics.print(lab, x + 28, y + 14)
     -- waveform bars (animated) at right of speaker line
     local waves = 22
     local wx = x + w - 28 - waves * 12
     for i = 1, waves do
         local active = shown < totalChars and (math.sin(S.time * 11 + i * 1.3) > -0.2)
-        local hh = 6 + math.abs(math.sin(S.time * (6 + (i % 5)) + i * 0.9)) * 26
+        local hh = 4 + math.abs(math.sin(S.time * (6 + (i % 5)) + i * 0.9)) * 18
         if not active then hh = hh * 0.45 end
         setCol(colA(scol, alpha * (active and 0.95 or 0.4)))
-        love.graphics.rectangle("fill", wx + (i - 1) * 12, y + 40 - hh / 2, 6, hh)
+        love.graphics.rectangle("fill", wx + (i - 1) * 12, y + 36 - hh / 2, 6, hh)
     end
-    hline(x + 28, y + 52, w - 56, colA(scol, 0.35 * alpha), 2)
+    hline(x + 28, y + 50, w - 56, colA(scol, 0.35 * alpha), 2)
     -- typewriter text
     font("ui", 28)
     setCol(colA(WHITE_TXT, alpha))
-    love.graphics.printf(display, x + 32, y + 66, w - 64, "left")
-    if sub.en and tostring(sub.en) ~= "" and tostring(sub.en) ~= full then
+    love.graphics.printf(display, x + 32, y + headH, wrapW, "left")
+    if enText then
         font("ui", 19)
-        setCol(colA(MUTED, alpha * 0.75))
-        love.graphics.printf(tostring(sub.en), x + 32, y + h - 34, w - 64, "left")
+        setCol(colA(MUTED, alpha * 0.8))
+        love.graphics.printf(enText, x + 32, y + headH + viH + 8, wrapW, "left")
     end
     return true
 end
