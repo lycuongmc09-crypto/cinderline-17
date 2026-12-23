@@ -81,7 +81,7 @@ Bộ kiểm thử tự động chạy trong chính game qua chế độ **--smok
 
 Kết quả lần chạy gần nhất: **52/52 kiểm tra đạt** — màn hình tiêu đề dựng thế giới 3D; bắt đầu chiến dịch, bỏ qua intro; nhặt Vector Clamp và cập nhật mục tiêu; bắn Pulse Repeater (trừ đạn, ghi nhận phát bắn); gây sát thương lên kẻ địch; kích nổ bình nhiên liệu cạnh rào chắn mở cổng, sinh thêm Sentinel; tải lần lượt chương 2, 3, 4 (mô hình, đèn, kẻ địch, vật thể, trigger, mục tiêu chương); kích hoạt đoạn kết, kết thúc cinematic, credits và quay về màn hình chính.
 
-**--smoke=input** kiểm tra đường nhập liệu thật (giả lập phím/chuột ở tầng hệ điều hành để Player/Weapons/Tether tự thăm dò như người chơi): giữ W đi tới, Shift chạy nước rút, Space nhảy và tiếp đất, tường nhà chặn không cho xuyên qua, giữ chuột trái bắn Pulse Repeater (trừ đạn, tăng shots), giữ chuột phải khóa thùng hàng bằng Vector Clamp rồi thả để phóng đi. Kết quả: **9/9 kiểm tra đạt**.
+**--smoke=input** kiểm tra đường nhập liệu thật (giả lập phím/chuột ở tầng hệ điều hành để Player/Weapons/Tether tự thăm dò như người chơi): giữ W đi tới, Shift chạy nước rút, Space nhảy và tiếp đất, tường nhà chặn không cho xuyên qua, giữ chuột trái bắn Pulse Repeater (trừ đạn, tăng shots), giữ chuột phải khóa thùng hàng bằng Vector Clamp rồi thả để phóng đi, giữ Ctrl ngồi xuống, F bật/tắt đèn pin, di chuột xoay camera, Esc tạm dừng rồi Esc tiếp tục. Kết quả: **14/14 kiểm tra đạt**.
 
 Ngoài ra **--smoke=campaign** là bài kiểm tra chơi xuyên chiến dịch: mọi chương chỉ được mở khóa bằng trigger thật trong game (nhặt Clamp → kích nổ canister → trigger cổng chương 1 → hai van chương 2 → ba cầu dao chương 3 → sảnh boss, hạ Warden, bảng phát sóng → đoạn kết → credits → tiêu đề). Kết quả lần chạy gần nhất: **29/29 kiểm tra đạt**.
 
@@ -90,7 +90,7 @@ Các chế độ chụp ảnh khác (lưu PNG vào thư mục save của LÖVE):
 **GitHub Actions** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) gồm 3 job:
 
 1. **lint** — kiểm tra cú pháp toàn bộ mã Lua bằng LuaJIT.
-2. **test** — cài LÖVE 11.5 + Xvfb + OpenGL phần mềm trên Ubuntu, chạy **--smoke=test** (52 kiểm tra), **--smoke=campaign** (29 kiểm tra chơi xuyên chiến dịch) và **--smoke=input** (9 kiểm tra nhập liệu thật), lưu log chẩn đoán làm artifact.
+2. **test** — cài LÖVE 11.5 + Xvfb + OpenGL phần mềm trên Ubuntu, chạy **--smoke=test** (52 kiểm tra), **--smoke=campaign** (29 kiểm tra chơi xuyên chiến dịch) và **--smoke=input** (14 kiểm tra nhập liệu thật), lưu log chẩn đoán làm artifact.
 3. **package** — đóng gói **cinderline-17.love** (chỉ chạy khi lint và test đều đạt).
 
 Hồ sơ kiểm chứng đầy đủ (commit, mã run CI, log artifact, SHA-256 gói phát hành, danh sách lỗi do kiểm thử bắt được): [docs/VERIFICATION.md](docs/VERIFICATION.md).

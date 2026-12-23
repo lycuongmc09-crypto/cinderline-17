@@ -14,16 +14,17 @@ Hồ sơ kiểm chứng của bản phát hành ngày 2026-12-23. Mọi số li�
 | `b4c081c` | Thêm `--smoke=input` (giả lập phím/chuột thật), thêm bước CI | [51272855144](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51272855144) | `test` thất bại — xem mục 5 |
 | `81d0e31` | `--smoke=input` chuyển sang thăm dò trạng thái mô phỏng thay vì đồng hồ thực | [51273204717](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51273204717) | thành công |
 | `045dfea` | Khung phụ đề tự co giãn theo số dòng xuống dòng, không đè chip Vector Clamp; chụp lại 10 ảnh | [51274647804](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51274647804) | thành công |
-| `45394e8` | Vá `pcall` trong `drawObjective` để lấy bảng dòng xuống dòng (bề rộng bị lấy nhầm thay vì số dòng) | — | bước đệm |
-| `e803ce7` | Khung mục tiêu tự giãn theo tiêu đề + gợi ý xuống dòng; chụp lại ảnh 04–08 | [51275919249](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51275919249) | thành công |
+| `45394e8` | Vá `pcall` trong `drawObjective` để lấy bảng dòng xuống dòng; khung mục tiêu đo dòng thật; chụp lại ảnh 04–08 | [51275919249](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51275919249) | thành công (gói 39.218.481 bytes, SHA-256 `F1FADB73…ABB9DE5`) |
+| `e803ce7` | Khung mục tiêu tự giãn theo tiêu đề + gợi ý xuống dòng; chụp lại ảnh 04–08 | — (được kiểm chứng trong run `51277058163` trên `9e676c2`) | — |
+| `9e676c2` | Mở rộng `--smoke=input` từ 9 lên 14 kiểm tra: Ctrl hạ thấp người, F bật/tắt đèn pin, di chuột xoay camera, Esc tạm dừng rồi tiếp tục | [51277058163](https://github.com/lycuongmc09-crypto/cinderline-17/actions/runs/51277058163) | thành công (gói 39.215.990 bytes, SHA-256 `3833F257…9C1D86`) |
 
-## 2. Kết quả CI mới nhất (run `51275919249`, commit `e803ce7`)
+## 2. Kết quả CI mới nhất (run `51277058163`, commit `9e676c2`)
 
 | Job | Kết quả | Thời gian |
 |-----|---------|-----------|
-| `lint` (LuaJIT `luajit -bl` toàn bộ `main.lua`, `conf.lua`, `src/`, `tools/`) | success | 31 s (07:26:46–07:27:17Z) |
-| `test` | success | 41 s (07:26:40–07:27:21Z) |
-| `package` (đóng gói `cinderline-17.love`) | success | 8 s (07:27:27–07:27:35Z) |
+| `lint` (LuaJIT `luajit -bl` toàn bộ `main.lua`, `conf.lua`, `src/`, `tools/`) | success | 16 s (07:33:21–07:33:37Z) |
+| `test` | success | 41 s (07:33:21–07:34:02Z; bước test 6 s, campaign 8 s, input 11 s) |
+| `package` (đóng gói `cinderline-17.love`) | success | 9 s (07:34:10–07:34:19Z) |
 
 Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 
@@ -31,16 +32,16 @@ Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 |-------------|------|---------|
 | Chấp nhận tổng hợp | `love . --smoke=test` | **52/52 PASS** (`acceptance-test.log`) |
 | Chơi xuyên chiến dịch bằng trigger thật | `love . --smoke=campaign` | **29/29 PASS** (`acceptance-campaign.log`) |
-| Đường nhập liệu thật | `love . --smoke=input` | **9/9 PASS** (`acceptance-input.log`) |
+| Đường nhập liệu thật | `love . --smoke=input` | **14/14 PASS** (`acceptance-input.log`) |
 
-- Gói phát hành: `cinderline-17.love` (39.218.481 bytes, SHA-256 `F1FADB738E05AB6D79E8332D972063C260903275EA2B2D36E66AE8CF4ABB9DE5`), dựng bởi job `package` của run `51275919249` và được sao chép vào `dist/cinderline-17.love`.
+- Gói phát hành: `cinderline-17.love` (39.215.990 bytes, SHA-256 `3833F2574908CB32C14DF491E86E74A091F62C17F49F2521BB284F4B539C1D86`), dựng bởi job `package` của run `51277058163` và được sao chép vào `dist/cinderline-17.love`.
 - Bản sao artifact phục vụ đối chiếu nằm ở `artifacts/` (không đưa vào git): `acceptance-logs/{acceptance-test,acceptance-campaign,acceptance-input,console,cl17_debug,cl17_smoke}.log` và `cinderline-17-love/cinderline-17.love`.
 
 ### Nội dung từng bộ kiểm thử
 
 - **`--smoke=test` (52 kiểm tra):** màn hình tiêu đề dựng cảnh 3D; bắt đầu chiến dịch; bỏ qua intro; nhặt Vector Clamp; cập nhật mục tiêu; bắn Pulse Repeater (trừ đạn, ghi `shots`); gây sát thương kẻ địch; kích nổ bình nhiên liệu cạnh rào chắn mở cổng; tải lần lượt chương 2, 3, 4 (mô hình, đèn, kẻ địch, vật thể, trigger, mục tiêu); kích hoạt đoạn kết; chạy cinematic kết; credits; quay về màn hình chính.
 - **`--smoke=campaign` (29 kiểm tra):** chỉ dùng trigger thật trong game, không gọi tắt hàm kết thúc chương — nhặt Clamp → kéo bình nhiên liệu tới rào chắn → nổ → cổng chương 1 → van A/B chương 2 → cửa xả → 3 cầu dao chương 3 → thang máy → đấu trường Warden → hạ Warden → `ch4_broadcast` → bảng phát sóng → `ending` → credits → tiêu đề.
-- **`--smoke=input` (9 kiểm tra):** thay `love.keyboard.isDown`/`love.mouse.isDown` bằng trạng thái giả lập để `Player`, `Weapons`, `Tether` tự thăm dò như người chơi thật: giữ W đi tới, giữ mặt đất, Shift + W chạy nước rút, Space nhảy khỏi mặt đất, tiếp đất, tường nhà chặn không xuyên qua, giữ chuột trái bắn Pulse Repeater, giữ chuột phải khóa thùng hàng bằng Vector Clamp, thả chuột phải phóng thùng đi.
+- **`--smoke=input` (14 kiểm tra):** thay `love.keyboard.isDown`/`love.mouse.isDown` bằng trạng thái giả lập để `Player`, `Weapons`, `Tether` tự thăm dò như người chơi thật: giữ W đi tới, giữ mặt đất, Shift + W chạy nước rút, Space nhảy khỏi mặt đất, tiếp đất, tường nhà chặn không xuyên qua, giữ chuột trái bắn Pulse Repeater, giữ chuột phải khóa thùng hàng bằng Vector Clamp, thả chuột phải phóng thùng đi, giữ Ctrl hạ thấp người (`crouch=true`, `h=1.15`), F bật rồi tắt đèn pin qua `love.keypressed`, di chuột xoay `yaw`/`pitch` qua `love.mousemoved`, Esc tạm dừng (`paused`) rồi Esc tiếp tục (`playing`) qua menu tạm dừng.
 
 ## 3. Kiểm tra cục bộ trên Windows (LÖVE 11.5)
 
@@ -49,7 +50,17 @@ Log kiểm thử tải từ artifact `acceptance-logs` của run này:
 - `lovec.exe . --smoke=zones` → EXITED_0 sau khi sửa khung mục tiêu (`smoke_zone1.png` … `smoke_zone4.png`, ghi lúc 14:25 ICT).
 - `lovec.exe . --smoke=flow` → EXITED_0 sau khi sửa (`smoke_flow_after_explosion.png`, ghi lúc 14:26 ICT).
 - `lovec.exe . --smoke=ending` → EXITED_0 (`smoke_zone4_ending_start.png`, `smoke_ending_cine.png`, `smoke_ending_credits.png`).
-- `lovec.exe . --smoke=input` → EXITED_0, 9/9 PASS (trước khi đẩy lên CI).
+- `lovec.exe . --smoke=test` → EXITED_0, 52/52 PASS (sau thay đổi `9e676c2`).
+- `lovec.exe . --smoke=input` → EXITED_0, 14/14 PASS (sau thay đổi `9e676c2`, trước khi đẩy lên CI).
+
+### 3b. Kiểm chứng gói phát hành `dist/cinderline-17.love` (Windows, LÖVE 11.5)
+
+Chạy trực tiếp gói `.love` tải từ artifact CI của run `51277058163` (không chạy mã nguồn):
+
+- `lovec.exe dist\\cinderline-17.love --smoke=title` → EXIT 0 sau 4,4 s, log `[SMOKE] DONE title`.
+- `lovec.exe dist\\cinderline-17.love --smoke=test` → EXIT 0 sau 6,1 s, `[TEST] SUMMARY passed=52 failed=0 total=52`, `[TEST] ALL PASSED`.
+- `lovec.exe dist\\cinderline-17.love --smoke=input` → EXIT 0 sau ~11 s, `[TEST] SUMMARY passed=14 failed=0 total=14`, `[TEST] ALL PASSED` (đủ cả Ctrl, F, chuột, Esc).
+- Kiểm tra toàn vẹn: 39.215.990 bytes, SHA-256 `3833F2574908CB32C14DF491E86E74A091F62C17F49F2521BB284F4B539C1D86` (khớp artifact `cinderline-17-love/cinderline-17.love` của CI).
 - Ảnh chụp trong `docs/screenshots/` (10 ảnh) được tạo lại từ các lần chạy trên: ảnh 01–03 và 09–10 lúc 14:16–14:18 ICT, ảnh 04–08 lúc 14:25–14:26 ICT ngày 2026-12-23.
 
 ## 4b. Kiểm chứng khung mục tiêu sau thay đổi `e803ce7`
